@@ -1,137 +1,86 @@
-# SmartPlanner — برنامه‌ریز شخصی سبک
+# SmartPlanner
 
-[![PostgreSQL tests](https://github.com/sepehrebra/smart__planer/actions/workflows/tests.yml/badge.svg)](https://github.com/sepehrebra/smart__planer/actions/workflows/tests.yml)
+**A daily and weekly planner that keeps the parts of your schedule that still work.**
 
-نسخهٔ ۰٫۸: حساب کاربری، ترجیحات، مدیریت کارها، فعالیت‌های تکراری، برنامه‌ریز روز/هفته و ذخیرهٔ برنامه با تاریخچه و Undo/Redo با FastAPI و SQLite. API هوش مصنوعی هنوز اضافه نشده است.
+[راهنمای فارسی](README.fa.md) · [Run locally](#run-locally) · [Scheduling logic](src/smartplanner/scheduler.py) · [Browser test report](docs/E2E_TEST_REPORT.md)
 
-مثال: کار «انگلیسی، ۶۰ دقیقه» ذخیره می‌شود و پس از شروع دوباره باقی می‌ماند. هر کاربر فقط کارهای خودش را می‌بیند. تلاش دوبارهٔ همان درخواست کار تکراری نمی‌سازد و ویرایش نسخهٔ قدیمی خطای تعارض می‌دهد.
+[![Tests](https://github.com/sepehrebra/smart__planer/actions/workflows/tests.yml/badge.svg)](https://github.com/sepehrebra/smart__planer/actions/workflows/tests.yml)
 
-برنامه‌ریز کارها را در وقت آزاد می‌چیند، کلاس و قفل معتبر را حفظ می‌کند و کارهای جا نشده را با دلیل نشان می‌دهد. پیش‌نمایش را می‌توان ذخیره کرد، زمان کار را ویرایش کرد و تغییر را برگرداند یا دوباره اعمال کرد. رابط روز و هفته در صفحهٔ اصلی وجود دارد. وضعیت آزمون‌ها در [BUILD_STATUS](docs/BUILD_STATUS.md) ثبت شده است.
+SmartPlanner fits tasks around classes, meetings and deadlines. The Persian, right-to-left web app lets you preview a day or a week, see what didn't fit and decide what to save. The scheduler runs locally with Python, FastAPI and SQLite. No API key is required.
 
-مثال تکرار: «هر شنبه و دوشنبه یک ساعت انگلیسی» را یک بار ثبت کنید؛ برای هفتهٔ انتخابی دو کار مستقل ساخته می‌شود. انجام یا حذف شنبه، دوشنبه را تغییر نمی‌دهد. تولید دوباره نوبت اضافی نمی‌سازد. ویرایش الگو فقط روی نوبت‌های هنوز ساخته‌نشده اثر دارد؛ نوبت‌های موجود جداگانه ویرایش می‌شوند. [راهنمای فعالیت‌های تکراری](docs/SmartPlanner_Step_06.md) نمونهٔ کامل درخواست‌ها را دارد.
+## A meeting lands at 11
 
-## مثال سادهٔ برنامه‌ریزی
+Tomorrow has four one-hour tasks. A new meeting takes the 11:00 slot. When the planner receives the previous schedule, it keeps three tasks in place and moves one into the free hour before the meeting.
 
-پس از نصب پروژه، این مثال بدون حساب یا پایگاه داده اجرا می‌شود:
+| Activity | Original plan | New preview |
+| --- | --- | --- |
+| Task 1 | 09:00–10:00 | 09:00–10:00 |
+| **Task 2** | **11:00–12:00** | **10:00–11:00** |
+| New meeting | — | 11:00–12:00 |
+| Task 3 | 18:00–19:00 | 18:00–19:00 |
+| Task 4 | 20:00–21:00 | 20:00–21:00 |
+
+This example uses the [scheduler test](tests/test_scheduler.py) `test_new_event_moves_only_the_affected_task` with availability from 09:00 to 22:00 and no breaks. If Task 2 were locked, the planner would report the conflict and leave the choice to you.
+
+## Run locally
+
+With Git and Docker Compose installed, run the following commands.
 
 ```bash
-python scripts/demo_schedule.py
-```
-
-برای فردا به وقت تهران، انگلیسی ۹ تا ۱۰، دانشگاه ۱۰ تا ۱۴ و ریاضی ۱۴ تا ۱۶ نمایش داده می‌شود. مهلت انگلیسی ساعت ۱۰ است و ریاضی زودتر از ۱۴ شروع نمی‌شود. برای این نمونه استراحت صفر انتخاب شده؛ ریاضی پیوسته است و برای عبور از طول تمرکز ترجیحی هشدار دارد. این مثال برنامه‌ای ذخیره نمی‌کند.
-
-مثال ذخیره و برگشت: کار بدون مهلت محدودکننده از ۹–۱۰ به ۱۱–۱۲ منتقل می‌شود؛ Undo آن را به ۹–۱۰ و Redo به ۱۱–۱۲ برمی‌گرداند. هر حالت ذخیره می‌شود و شمارهٔ نسخه جلو می‌رود تا صفحهٔ قدیمی نتواند تغییر تازه را پاک کند. [راهنمای ذخیره و ویرایش](docs/SmartPlanner_Step_05.md) قرارداد دقیق API را دارد.
-
-## اجرا روی رایانه با Docker
-
-پیش‌نیاز: Docker Desktop/Engine همراه Compose. برنامه در یک کانتینر CPU-only و با یک فایل SQLite اجرا می‌شود.
-
-```bash
+git clone https://github.com/sepehrebra/smart__planer.git
+cd smart__planer
 docker compose up --build
 ```
 
-رابط وب محلی و API روی `http://localhost:8000` و راهنمای تعاملی مسیرها روی `http://localhost:8000/docs` است. در صفحهٔ اصلی می‌توان حساب ساخت/وارد شد و کارها یا رویدادهای ثابت را افزود، دید، ویرایش یا حذف کرد. برای درخواست‌های تغییر پس از ورود، مقدار `csrf_token` پاسخ ورود را در هدر `X-CSRF-Token` بفرستید؛ کوکی نشست هم باید همراه درخواست باشد. رابط وب این هدر را خودکار می‌فرستد؛ مستندات Swagger به‌تنهایی آن را خودکار اضافه نمی‌کند.
+Open [the planner](http://localhost:8000) or [the API docs](http://localhost:8000/docs). Create a local account, add a task and a fixed event, then choose **ساخت پیش‌نمایش** to preview your schedule. Saving is a separate step.
 
-برای ساخت برنامهٔ روزانه یا هفتگی، تاریخ، نما و ساعت آزاد هر روز را انتخاب کنید. ساعت‌های پیش‌فرض از ترجیحات حساب خوانده می‌شوند و برای هر هفت روز هفته اعمال می‌شوند؛ در صورت نیاز می‌توان ساعت همین برنامه را جدا تغییر داد. پیش‌نمایش، بلوک‌های کار، رویدادهای ثابت و دلیل کارهای جا‌نشده را نشان می‌دهد.
+Run `docker compose down` to stop the app. The named volume keeps your SQLite database between runs. Adding `-v` removes it.
 
-در بخش «ترجیحات برنامه‌ریزی» ساعت فعالیت، تمرکز، استراحت و دیگر ترجیحات را ذخیره کنید. بخش «فعالیت‌های تکراری» الگوی روزانه، هفتگی یا روزهای منتخب را ثبت می‌کند. با «ساخت نوبت‌های هفته»، هر نوبت به کار مستقلی تبدیل می‌شود؛ ساخت دوباره همان هفته کار تکراری ایجاد نمی‌کند. هر حساب فقط داده‌های خودش را از API دریافت می‌کند.
+<details>
+<summary>Try the scheduler without Docker or an account</summary>
 
-پس از پیش‌نمایش می‌توان برنامه را ذخیره کرد. در برنامهٔ ذخیره‌شده، تغییر زمان یک بلوک فقط همان بلوک را عوض می‌کند، قفل در تغییر جداگانه اعمال می‌شود و تاریخچه، Undo و Redo در دسترس‌اند. تغییر وضعیت کار به انجام‌شده یا لغوشده نیز از فرم ویرایش کار ممکن است؛ اگر منبع برنامه تغییر کرده باشد، رابط درخواست می‌کند پیش از تغییر برنامه یک پیش‌نمایش تازه بگیرید.
-
-`docker compose down` دادهٔ ذخیره‌شده را نگه می‌دارد. برای حفظ اطلاعات از گزینهٔ `-v` استفاده نکنید. خروجی ICS و CSV از برنامهٔ ذخیره‌شده دانلود می‌شود؛ دکمهٔ «چاپ / ذخیره PDF» از قابلیت Save as PDF مرورگر استفاده می‌کند.
-
-## بکاپ، بازیابی و سرور
-
-بکاپ SQLite با API آنلاین SQLite گرفته می‌شود و حتی هنگام اجرای برنامه تصویر سازگار می‌سازد. فایل بکاپ را حتماً بیرون از volume سرور نگه دارید:
-
-```bash
-docker compose exec -T api python scripts/sqlite_backup.py backup /app/data/smartplanner-backup.db
-docker compose cp api:/app/data/smartplanner-backup.db ./smartplanner-backup.db
-```
-
-برای بررسی بکاپ: `python scripts/sqlite_backup.py verify PATH` (با `DATABASE_URL` از نوع SQLite). بازیابی فقط در مسیر پایگاه *خالی* انجام می‌شود و فایل موجود را بازنویسی نمی‌کند: پس از توقف برنامه و آماده‌کردن یک volume خالی، بکاپ را به کانتینر موقت بدهید و `python scripts/sqlite_backup.py restore PATH` اجرا کنید. قبل از حذف volume قدیمی، نسخهٔ سالم آن را نگه دارید. آزمون خودکار بکاپ/بازیابی در `tests/test_sqlite_api.py` وجود دارد.
-
-برای سرور، یک reverse proxy با HTTPS جلوی پورت loopback `8000` قرار دهید. `APP_ORIGIN` را دقیقاً به نشانی عمومی HTTPS تنظیم کنید و پس از مهاجرت، کانتینر را با فایل production بالا بیاورید:
-
-```bash
-docker compose -f compose.yaml -f compose.prod.yaml run --rm api python -m smartplanner.migrate
-docker compose -f compose.yaml -f compose.prod.yaml up -d --build
-```
-
-پیکربندی production، کوکی Secure را اجباری و پردازش را تک‌کارگری نگه می‌دارد. اجرای عمومی بدون TLS، بکاپ بیرون از سرور و آزمون دستی با چند کاربر توصیه نمی‌شود. SQLite برای یک سرور کوچک مناسب است؛ چند replica با یک فایل مشترک پشتیبانی نمی‌شود.
-
-## اجرا با SQLite محلی
-
-در پوشهٔ پروژه:
-
-```bash
-python -m venv .venv
-```
-
-پس از فعال‌کردن محیط مجازی:
+Use Python 3.12+ from the repository root in an activated virtual environment.
 
 ```bash
 python -m pip install -e '.[test]'
+python scripts/demo_schedule.py
 ```
 
-مسیر پایگاه را مشخص کنید. نمونهٔ PowerShell:
+The demo runs in memory. It places English at 09:00, university from 10:00 to 14:00 and math from 14:00 to 16:00 in Tehran time. It also explains why the two-hour math session exceeds the preferred 90-minute focus block.
 
-```powershell
-$env:DATABASE_URL = 'sqlite:///data/smartplanner.db'
-$env:APP_ORIGIN = 'http://localhost:8000'
-python -m smartplanner.migrate
-uvicorn smartplanner.api:create_app --factory --host 127.0.0.1 --port 8000 --no-access-log
-```
+</details>
 
-## آزمون‌ها
+## How scheduling works
 
-آزمون مدل‌ها و برنامه‌ریز، بدون پایگاه داده:
+1. **Reserve fixed time.** The engine checks availability, fixed events and locked blocks. Conflicting locks produce an error.
+2. **Keep valid placements.** A preview can reuse `previous_blocks`. The web app passes matching tasks from the loaded schedule when the start date and planning horizon stay the same.
+3. **Fit remaining work.** The engine considers deadlines and priority, then searches for slots using preferences such as focus length and breaks. It reports any work left over and explains why.
+
+The [engine](src/smartplanner/scheduler.py) uses a deterministic, bounded search. It can miss a feasible arrangement. An unscheduled task means the search found no suitable slot under its limits.
+
+## Working with a saved plan
+
+- Move or lock a block, inspect the history and undo or redo edits. Version checks prevent a stale tab from overwriting newer changes.
+- Generate independent tasks from a recurring activity. Completing Saturday's English practice leaves Monday's session untouched.
+- Export a saved plan as ICS or CSV, or print it to PDF from the browser.
+
+## Development
+
+After installing the Python dependencies above, run these checks from the repository root. The last command requires Node.js.
 
 ```bash
-python -m unittest discover -s tests -p test_contracts.py -v
 python -m unittest discover -s tests -p test_scheduler.py -v
+python -m unittest discover -s tests -p test_contracts.py -v
 python -m unittest discover -s tests -p test_recurrence.py -v
+node --test tests/test_web_time.mjs tests/test_web_export.mjs
 ```
 
-برای آزمون کامل، یک پایگاه **آزمایشی مستقل** انتخاب کنید. آزمون‌ها حساب و دادهٔ ساختگی اضافه می‌کنند و migration را اعمال می‌کنند.
+| To explore | Start here |
+| --- | --- |
+| Scheduling inputs and outputs | [Request and preview models](src/smartplanner/planning_models.py) |
+| Account, task and schedule endpoints | [FastAPI routes](src/smartplanner/api.py) |
+| Persian interface and exports | [Web client](src/smartplanner/web/) |
+| Browser workflows | [Playwright scenarios](tests/browser/planner.spec.mjs) |
+| Local setup, backups and database tests | [Persian developer guide](README.fa.md) |
 
-```powershell
-$env:SMARTPLANNER_TEST_DATABASE_URL = 'postgresql://USER:PASSWORD@localhost:5432/smartplanner_test'
-$env:SMARTPLANNER_TEST_DB_FLAVOR = 'native'
-python scripts/run_tests.py
-```
-
-آزمون SQLite با `python -m unittest -v tests.test_sqlite_api` اجرا می‌شود. GitHub Actions آزمون‌های قدیمی PostgreSQL را نیز برای جلوگیری از پسرفت مسیر قبلی اجرا می‌کند؛ انتقال خودکار دادهٔ PostgreSQL موجود به SQLite در این نسخه انجام نمی‌شود.
-
-آزمون واقعی رابط با Chrome/Chromium و پایگاه SQLite موقت اجرا می‌شود. ابتدا `npm ci`، سپس `npm run test:e2e` را اجرا کنید. روی Windows از Chrome نصب‌شده استفاده می‌شود؛ در CI، Chromium مربوط به Playwright نصب می‌شود. شکست‌ها trace و screenshot را در `test-results/` نگه می‌دارند.
-
-بررسی راه‌اندازی دوباره، برنامهٔ ذخیره‌شده، مسیر Undo/Redo، رسید درخواست تکراری، الگوی تکرار و نوبت‌های مستقل و حذف‌شده را نیز پوشش می‌دهد. نسخهٔ ۰٫۶ migration شمارهٔ ۶ را برای ساعت فعالیت اعمال می‌کند؛ `python -m smartplanner.migrate` نسخه‌های لازم را بدون حذف دادهٔ قبلی اعمال می‌کند. قبل از ارتقای دادهٔ واقعی نسخهٔ پشتیبان بگیرید؛ بازگرداندن خودکار migration ارائه نشده است.
-
-## رفتارهای مهم
-
-- ایجاد کار: `client_request_id` یک UUID است؛ هنگام تکرار همان درخواست تغییر نکند.
-- ایجاد جدید 201 می‌دهد؛ تکرار معتبر 200 و همان شناسهٔ کار را برمی‌گرداند.
-- `PATCH` به `expected_version` نیاز دارد؛ نسخهٔ قدیمی 409 می‌گیرد.
-- حذف به `expected_version` در query نیاز دارد و فعلاً نرم است؛ تلاش قدیمی برای ایجاد دوباره، کار حذف‌شده را زنده نمی‌کند.
-- خواندن کارِ کاربر دیگر مثل کار ناموجود 404 می‌دهد.
-- تکرار: `POST /api/v1/recurring-activities` الگو را ثبت می‌کند؛ `POST /api/v1/recurring-activities/{id}/occurrences` نوبت‌های ۱ یا ۷ روز را با نسخهٔ الگو می‌سازد/دریافت می‌کند. شناسه‌های کارهای خروجی به برنامه‌ریز داده می‌شوند. ساخت نوبت‌ها صریح است؛ پیش‌نمایش برنامه چیزی ذخیره نمی‌کند.
-- توقف/حذف الگو، نوبت‌های قبلاً ساخته‌شده را حذف نمی‌کند. روزانه، روزهای منتخب و هفتگی پشتیبانی می‌شوند؛ تکرار ماهانه یا تعهد با ساعت ثابت هنوز ارائه نمی‌شود.
-- `POST /api/v1/schedules/preview` با کارهای حساب فعلی پیش‌نمایش ۱ یا ۷ روزه می‌سازد؛ به کوکی نشست و هدر CSRF نیاز دارد. قرارداد و مثال درخواست در [قدم چهارم](docs/SmartPlanner_Step_04.md) آمده است.
-- وقت آزاد باید صریح باشد. برای حفظ چیدمان، بلوک‌های خروجی قبلی را در `previous_blocks` بفرستید. بازچینی کاملاً تازه با حذف بلوک‌های قبلیِ قابل‌جابه‌جایی انجام می‌شود؛ قفل‌ها را نگه دارید.
-- زمان‌بندی ابتکاری است؛ پیدا نکردن جا به معنی اثبات ناممکن‌بودن تمام چیدمان‌ها نیست. سقف جست‌وجو و رعایت‌نشدن ترجیحات در پاسخ مشخص می‌شوند.
-- ذخیره: `POST /api/v1/schedules`؛ ویرایش: `PUT /api/v1/schedules/{id}`؛ برگشت/اعمال مجدد: `POST` به `/undo` یا `/redo`. هر تغییر شناسهٔ درخواست دارد؛ ویرایش و تاریخچه شمارهٔ نسخهٔ مورد انتظار هم می‌خواهند.
-- تا ۲۰ وضعیت برنامه نگه داشته می‌شود. Undo/Redo خود کار یا ترجیحات را تغییر نمی‌دهد؛ منابع تغییرکرده، قفل و کار شروع‌شده می‌توانند برگشت را رد کنند. دریافت برنامه با `sources.stale: true` یعنی اطلاعات مبنای آن عوض شده است.
-- دو برنامهٔ ذخیره‌شدهٔ یک کاربر محدودهٔ هم‌پوشان ندارند و یک کار در دو برنامه زمان نمی‌گیرد. برای انتقال به برنامهٔ دیگر ابتدا تخصیص قبلی را بردارید. حذف/آرشیو برنامه هنوز ارائه نمی‌شود.
-- زمان‌ها باید اختلاف ساعت مشخص داشته باشند؛ مثلاً `2026-09-20T18:00:00+03:30`.
-- پس از ورود، `GET /api/v1/auth/session` توکن CSRF همین نشست را برای تازه‌سازی صفحه برمی‌گرداند.
-- رمز خام و توکن خام نشست در پایگاه داده ذخیره نمی‌شوند. خطاهای ورودی، مقدار رمز را بازتاب نمی‌دهند.
-- سقف تلاش ورود در این نسخه برای هر پردازش است؛ پیکربندی انتشار، بازیابی رمز، تأیید ایمیل و سیاست حذف قطعی داده هنوز تکمیل نشده‌اند.
-
-## راهنما
-
-- [طرح قدم دوم](docs/SmartPlanner_Step_02.md): معماری، مدل داده، راهبرد زمان‌بندی و مسیر ساخت.
-- [قدم سوم](docs/SmartPlanner_Step_03.md): تصمیم‌های ذخیره‌سازی، حساب و کنترل ویرایش‌ها.
-- [قدم چهارم](docs/SmartPlanner_Step_04.md): پیش‌نمایش روز و هفته، قفل، تعارض و محدودیت الگوریتم.
-- [قدم پنجم](docs/SmartPlanner_Step_05.md): ذخیره، ویرایش، تاریخچه، درخواست تکراری و کنترل تعارض.
-- [قدم ششم](docs/SmartPlanner_Step_06.md): فعالیت‌های تکراری، نوبت‌های مستقل، تغییر الگو و توقف.
-- [وضعیت ساخت و آزمون](docs/BUILD_STATUS.md): تفاوت قابلیت ساخته‌شده، آزموده‌شده و آمادهٔ انتشار.
+**Status · v0.8.0** — Local MVP. Scheduling is rule-based. Natural-language input is outside this version. The [end-to-end report](docs/E2E_TEST_REPORT.md) records the tested workflows and open questions around concurrent previews, recovery and deployment.
