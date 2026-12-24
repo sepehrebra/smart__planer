@@ -2,7 +2,7 @@
 
 **A daily and weekly planner that keeps the parts of your schedule that still work.**
 
-[راهنمای فارسی](README.fa.md) · [Run locally](#run-locally) · [Scheduling logic](src/smartplanner/scheduler.py) · [Browser test report](docs/E2E_TEST_REPORT.md)
+[راهنمای فارسی](README.fa.md) · [Run locally](#run-locally) · [Scheduling logic](src/smartplanner/scheduler.py) · [Browser test report](docs/E2E_TEST_REPORT.md) · [AI & contributor onboarding](AGENTS.md)
 
 [![Tests](https://github.com/sepehrebra/smart__planer/actions/workflows/tests.yml/badge.svg)](https://github.com/sepehrebra/smart__planer/actions/workflows/tests.yml)
 
